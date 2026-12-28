@@ -9,7 +9,12 @@ bash "$SCRIPT_DIR/scripts/setup-shim.sh"
 MAGPIE_BIN="${MAGPIE_BIN:-$(command -v magpie || echo "$HOME/.local/bin/magpie")}"
 if [[ -x "$MAGPIE_BIN" ]]; then
   echo "Mounting plugin into Magpie from $SCRIPT_DIR ..."
-  "$MAGPIE_BIN" plugin add --yes "$SCRIPT_DIR"
+  PLUGIN_HELP="$("$MAGPIE_BIN" plugin --help 2>&1 || true)"
+  if [[ "$PLUGIN_HELP" == *"plugin add --yes"* ]]; then
+    "$MAGPIE_BIN" plugin add --yes "$SCRIPT_DIR"
+  else
+    "$MAGPIE_BIN" plugin add "$SCRIPT_DIR"
+  fi
   echo ""
   echo "Next: disable the stock @magpie-community/opencode-workbuddy-auth plugin in Magpie:"
   echo "  $MAGPIE_BIN plugin off @magpie-community/opencode-workbuddy-auth"
