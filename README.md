@@ -79,7 +79,7 @@ Starting **December 25, 2026**, domestic WorkBuddy (`workbuddy`) accounts routed
 </table>
 
 > [!IMPORTANT]
-> Built on [`@magpie-community/opencode-workbuddy-auth@0.2.92`](https://github.com/magpie-community/plugins) (MIT) with only 4 domestic header-injection call sites added in `index.mjs`. No Tencent `.node` / `.dll` binaries or account credentials are distributed here.
+> Built on [`@magpie-community/opencode-workbuddy-auth@0.2.92`](https://github.com/magpie-community/plugins) (MIT) with only 5 domestic header-injection call sites added in `index.mjs`. No Tencent `.node` / `.dll` binaries or account credentials are distributed here.
 
 ## What This Plugin Changes
 
@@ -87,7 +87,7 @@ Starting **December 25, 2026**, domestic WorkBuddy (`workbuddy`) accounts routed
 |---|---|
 | **macOS + Linux (`x86_64` / WSL2) support** | macOS drives `CFRunLoopRunInMode` via `shim/cfpump.c`; WSL2 bridges directly to host Windows `WorkBuddy`; standalone Linux `x86_64` runs the SHA-256-verified official `win32-x64` SDK via headless `wine64` |
 | **Native Windows x64 (experimental)** | Detects the installed WorkBuddy client version and local CN SDK, with an optional Win32 message pump (`shim/winpump.c`) |
-| **4 domestic request hooks** | Attaches `X-Device-Token` on `workbuddy` (`meterAsked`, `/v3/config`, `speech`, `chat`) and removes conflicting `X-Machine-ID` / `X-Session-ID` headers |
+| **5 domestic request hooks** | Attaches `X-Device-Token` on `workbuddy` (`call` for `/v2/plugin/auth/state`, `/v2/plugin/auth/token`, `/v2/plugin/auth/token/refresh`, `/v2/plugin/login/account`, plus `meterAsked`, `/v3/config`, `speech`, `chat`) and removes conflicting `X-Machine-ID` / `X-Session-ID` headers |
 | **Leaves `workbuddy-ai` untouched** | International `workbuddy-ai` and API-key sessions skip device-token logic completely; non-`domestic` SDK variants fail closed |
 | **4-minute in-memory cache** | Caches the token in memory for 4 minutes (5-minute hard cap, no persistent token files, single-flight deduplication, child-process timeout guard) |
 | **Synced with upstream `0.2.92`** | Includes bounded recursive `$ref` union folding (`foldRoom` / `folding` / `foldFields`) so deep `$defs` tool schemas finish in ~2 ms |
@@ -183,7 +183,7 @@ Install wscffaa/magpie-workbuddy-turing into Magpie on this machine (macOS or Li
 | `MAGPIE_WORKBUDDY_DEVICE_TOKEN` | enabled | Set `0` / `false` / `off` to disable `X-Device-Token` attachment temporarily |
 | `WORKBUDDY_APP_PATH` | `/Applications/WorkBuddy.app` on macOS, auto-detected on Windows | WorkBuddy CN installation root, e.g. `%LOCALAPPDATA%\Programs\WorkBuddy` |
 | `WORKBUDDY_TURING_SHIM_DIR` | `~/.local/share/magpie-workbuddy-turing-shim` on macOS / Linux, `%LOCALAPPDATA%\magpie-workbuddy-turing-shim` on Windows | Dedicated shim directory for setup, runtime and removal |
-| `WORKBUDDY_DEVICE_TOKEN_FILE` | unset | Takes precedence over all SDK settings at runtime. External token file path for Linux `arm64` or containers (accepts bare `v3:...` or `{"token":"v3:..."}` JSON) |
+| `WORKBUDDY_DEVICE_TOKEN_FILE` | unset | Takes precedence over all SDK settings at runtime. External token file path for Linux `arm64` or containers (accepts bare `v3:...` or `{"token":"v3:..."}` JSON, up to 64 KiB) |
 | `WORKBUDDY_WINE_BIN` | auto-detect | Custom `wine64` binary path on standalone Linux `x86_64` |
 | `WORKBUDDY_TURING_SDK_DIR` | auto-detect | SDK or shim directory at runtime, taking precedence over `WORKBUDDY_SDK_PATH` |
 | `WORKBUDDY_SDK_PATH` | unset | Unpacked Windows `turing-sdk` directory, taking precedence over the default shim |

@@ -264,3 +264,99 @@ test("the native Windows worker receives only its selected SDK and required envi
     assert.equal(Object.hasOwn(env, key), false)
   }
 })
+
+test("WORKBUDDY_DEVICE_TOKEN_FILE accepts 30 KiB v3 tokens and rejects payloads above 64 KiB", () => {
+  const root = mkdtempSync(join(tmpdir(), "wb-token-64k-"))
+  try {
+    const tok30k = "v3:" + "D".repeat(30 * 1024)
+    const bare30k = join(root, "bare-30k.txt")
+    writeFileSync(bare30k, tok30k + "\n")
+    assert.deepEqual(_test.readTokenFile(bare30k), { token: tok30k, error: null })
+
+    const json30k = join(root, "json-30k.json")
+    writeFileSync(json30k, JSON.stringify({ token: tok30k }))
+    assert.deepEqual(_test.readTokenFile(json30k), { token: tok30k, error: null })
+
+    const over64k = join(root, "over-64k.txt")
+    writeFileSync(over64k, "v3:" + "E".repeat(_test.MAX_TOKEN_FILE_BYTES + 10))
+    assert.deepEqual(_test.readTokenFile(over64k), { token: "", error: "token-file-invalid-size" })
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test("domestic OAuth sign-in and refresh calls attach X-Device-Token while workbuddy-ai stays exempt", async () => {
+  const { _internal } = await import("../index.mjs")
+  const prevFile = process.env.WORKBUDDY_DEVICE_TOKEN_FILE
+  const prevFetch = globalThis.fetch
+  const root = mkdtempSync(join(tmpdir(), "wb-auth-turing-"))
+  const seen = []
+  try {
+    _test.resetCache()
+    const fakeTok = "v3:" + "F".repeat(24 * 1024)
+    const tokPath = join(root, "token.txt")
+    writeFileSync(tokPath, fakeTok)
+    process.env.WORKBUDDY_DEVICE_TOKEN_FILE = tokPath
+
+    globalThis.fetch = async (url, init = {}) => {
+      const h = new Headers(init.headers)
+      seen.push({ url: String(url), deviceToken: h.get("X-Device-Token") })
+      if (String(url).includes("/v2/plugin/auth/state")) {
+        return new Response(JSON.stringify({ code: 0, data: { state: "st-1", authUrl: "https://www.workbuddy.cn/login" } }), { status: 200 })
+      }
+      if (String(url).includes("/v2/plugin/auth/token/refresh")) {
+        return new Response(JSON.stringify({ code: 0, data: { accessToken: "at-new", refreshToken: "rt-new", expiresIn: 3600 } }), { status: 200 })
+      }
+      if (String(url).includes("/v2/plugin/auth/token")) {
+        return new Response(JSON.stringify({ code: 0, data: { accessToken: "at-1", refreshToken: "rt-1", domain: "www.workbuddy.cn" } }), { status: 200 })
+      }
+      if (String(url).includes("/v2/plugin/login/account")) {
+        return new Response(JSON.stringify({ code: 0, data: { uid: "u-1", nickname: "alice", type: "personal" } }), { status: 200 })
+      }
+      return new Response(JSON.stringify({ code: 0, data: {} }), { status: 200 })
+    }
+
+    // Domestic OAuth sign-in flow (/auth/state, /auth/token, /login/account)
+    const flowCn = await _internal.browserSignIn(_internal.SITES.workbuddy)
+    const resCn = await flowCn.callback()
+    assert.equal(resCn.type, "success")
+
+    // Domestic refresh flow (/auth/token/refresh)
+    const refreshedCn = await _internal.spend(
+      _internal.SITES.workbuddy,
+      { access: "at-1", refresh: "rt-1", uid: "u-1", domain: "www.workbuddy.cn" },
+      async () => {},
+      "test-cn-refresh-key",
+    )
+    assert.equal(refreshedCn.access, "at-new")
+
+    const cnCalls = seen.filter((x) => x.url.includes("copilot.tencent.com"))
+    assert.equal(cnCalls.length, 4)
+    for (const c of cnCalls) {
+      assert.equal(c.deviceToken, fakeTok, `expected X-Device-Token on ${c.url}`)
+    }
+
+    // International workbuddy-ai must remain untouched on both sign-in and refresh
+    const beforeAi = seen.length
+    const flowAi = await _internal.browserSignIn(_internal.SITES["workbuddy-ai"])
+    const resAi = await flowAi.callback()
+    assert.equal(resAi.type, "success")
+    await _internal.spend(
+      _internal.SITES["workbuddy-ai"],
+      { access: "at-ai", refresh: "rt-ai", uid: "u-2", domain: "www.workbuddy.ai" },
+      async () => {},
+      "test-ai-refresh-key",
+    )
+    const aiCalls = seen.slice(beforeAi)
+    assert.equal(aiCalls.length, 4)
+    for (const c of aiCalls) {
+      assert.equal(c.deviceToken, null, `workbuddy-ai must not send X-Device-Token on ${c.url}`)
+    }
+  } finally {
+    globalThis.fetch = prevFetch
+    _test.resetCache()
+    if (prevFile === undefined) delete process.env.WORKBUDDY_DEVICE_TOKEN_FILE
+    else process.env.WORKBUDDY_DEVICE_TOKEN_FILE = prevFile
+    rmSync(root, { recursive: true, force: true })
+  }
+})

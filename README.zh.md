@@ -79,7 +79,7 @@
 </table>
 
 > [!IMPORTANT]
-> 本项目基于官方 [`@magpie-community/opencode-workbuddy-auth@0.2.92`](https://github.com/magpie-community/plugins)（MIT）修改，只在 `index.mjs` 里加了 4 处国内请求头注入调用。本仓库**不包含**任何腾讯客户端 `.node` / `.dll` 文件或账号数据。
+> 本项目基于官方 [`@magpie-community/opencode-workbuddy-auth@0.2.92`](https://github.com/magpie-community/plugins)（MIT）修改，只在 `index.mjs` 里加了 5 处国内请求头注入调用。本仓库**不包含**任何腾讯客户端 `.node` / `.dll` 文件或账号数据。
 
 ## 这个插件改了什么
 
@@ -87,7 +87,7 @@
 |---|---|
 | **支持 macOS + Linux (`x86_64` / WSL2)** | Mac 用 `shim/cfpump.c` 推 `CFRunLoopRunInMode`；WSL2 直连宿主机 Windows SDK；纯 Linux `x86_64` 通过无头 `wine64` + 一次性临时文件回传调用官方 `win32-x64` SDK（Ubuntu 24.04 实测签发 1,130+ 字符 `v3:...` token） |
 | **原生 Windows x64（实验性）** | 自动识别本机 WorkBuddy 客户端版本和国内版 SDK，可选编译 Win32 消息泵 `shim/winpump.c` |
-| **只改国内版 4 处请求** | 只在 `workbuddy` 国内版的查额度/签到（`meterAsked`）、`/v3/config`、语音（`speech`）和聊天（`chat`）请求里补上 `X-Device-Token`，并去掉冲突的 `X-Machine-ID` / `X-Session-ID` |
+| **只改国内版 5 处请求** | 只在 `workbuddy` 国内版的认证/续期（`call`，覆盖 `/v2/plugin/auth/state`、`/v2/plugin/auth/token`、`/v2/plugin/auth/token/refresh`、`/v2/plugin/login/account`）、查额度/签到（`meterAsked`）、`/v3/config`、语音（`speech`）和聊天（`chat`）请求里补上 `X-Device-Token`，并去掉冲突的 `X-Machine-ID` / `X-Session-ID` |
 | **国际版保持原样** | 国际版 `workbuddy-ai` 和 API Key 模式直接跳过这段逻辑；如果检测到 SDK 不是 `domestic` 国内版也会直接停用，两边能在同一个插件里一起用 |
 | **内存缓存 4 分钟** | 拿到的设备 token 只在内存里缓存 4 分钟（最多不超过 5 分钟，不长期落盘，并发请求只取一次），子进程带超时保护 |
 | **跟进官方 `0.2.92`** | 已同步官方 `0.2.92` 对复杂工具参数 `$ref` 递归展开的限流修复，避免畸形工具定义卡住插件进程 |
@@ -183,7 +183,7 @@ magpie plugin off @magpie-community/opencode-workbuddy-auth
 | `MAGPIE_WORKBUDDY_DEVICE_TOKEN` | 开启 | 设为 `0` / `false` / `off` 可临时关闭 `X-Device-Token` 注入 |
 | `WORKBUDDY_APP_PATH` | macOS 为 `/Applications/WorkBuddy.app`，Windows 自动查找 | 国内版 WorkBuddy 安装根目录，例如 `%LOCALAPPDATA%\Programs\WorkBuddy` |
 | `WORKBUDDY_TURING_SHIM_DIR` | macOS / Linux 为 `~/.local/share/magpie-workbuddy-turing-shim`，Windows 为 `%LOCALAPPDATA%\magpie-workbuddy-turing-shim` | 安装、运行和卸载时使用的桥接模块专用目录 |
-| `WORKBUDDY_DEVICE_TOKEN_FILE` | 未设置 | 运行时优先于所有 SDK 设置。Linux `arm64` 或容器环境下读取外部同步的 token 文件（支持纯文本 `v3:...` 或 `{"token":"v3:..."}` JSON） |
+| `WORKBUDDY_DEVICE_TOKEN_FILE` | 未设置 | 运行时优先于所有 SDK 设置。Linux `arm64` 或容器环境下读取外部同步的 token 文件（支持纯文本 `v3:...` 或 `{"token":"v3:..."}` JSON，上限 64 KiB） |
 | `WORKBUDDY_WINE_BIN` | 自动查找 | Linux `x86_64` 手动指定 `wine64` 可执行文件路径 |
 | `WORKBUDDY_TURING_SDK_DIR` | 自动查找 | 运行时指定 SDK 或桥接目录，优先于 `WORKBUDDY_SDK_PATH` |
 | `WORKBUDDY_SDK_PATH` | 未设置 | Windows 上直接指定解包后的 `turing-sdk` 目录，优先于默认桥接模块 |

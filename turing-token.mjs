@@ -13,7 +13,8 @@ const FAIL_BACKOFF_MS = 60 * 1000
 const STRUCTURAL_BACKOFF_MS = 10 * 60 * 1000
 const NATIVE_TIMEOUT_MS = 15_000
 const WINE_TIMEOUT_MS = 25_000
-const MAX_TOKEN_FILE_BYTES = 8192
+const MAX_TOKEN_FILE_BYTES = 65536
+const MAX_WORKER_STDOUT_BYTES = 131072
 
 const DEFAULT_SHIM_DIRS = [
   join(homedir(), ".local", "share", "magpie-workbuddy-turing-shim"),
@@ -315,7 +316,7 @@ function spawnWorkerOnce(rt) {
 
     if (child.stdout) {
       child.stdout.on("data", (chunk) => {
-        if (stdout.length < 32768) stdout += String(chunk)
+        if (stdout.length < MAX_WORKER_STDOUT_BYTES) stdout += String(chunk)
       })
     }
     if (child.stderr) {
@@ -435,6 +436,8 @@ export function getTuringStatus() {
 }
 
 export const _test = {
+  MAX_TOKEN_FILE_BYTES,
+  MAX_WORKER_STDOUT_BYTES,
   disabled,
   isDomesticSdk,
   resolveSdkDir,
