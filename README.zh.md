@@ -181,6 +181,7 @@ magpie plugin off @magpie-community/opencode-workbuddy-auth
 | 环境变量 | 默认值 | 用途 |
 |---|---|---|
 | `MAGPIE_WORKBUDDY_DEVICE_TOKEN` | 开启 | 设为 `0` / `false` / `off` 可临时关闭 `X-Device-Token` 注入 |
+| `WORKBUDDY_CLIENT_PLATFORM` | 未设置 | 实验性可选开关：设为 `linux` 可在无头 Linux / Docker 上按官方 Linux 桌面端 `WorkBuddy/5.11.8`（`CLI/2.176.0`、`X-Client-Platform: linux`、`X-Device-Token-Error`）出站，免 Wine 与 Turing SDK（仅国内版生效，国际版 `workbuddy-ai` 不受影响） |
 | `WORKBUDDY_APP_PATH` | macOS 为 `/Applications/WorkBuddy.app`，Windows 自动查找 | 国内版 WorkBuddy 安装根目录，例如 `%LOCALAPPDATA%\Programs\WorkBuddy` |
 | `WORKBUDDY_TURING_SHIM_DIR` | macOS / Linux 为 `~/.local/share/magpie-workbuddy-turing-shim`，Windows 为 `%LOCALAPPDATA%\magpie-workbuddy-turing-shim` | 安装、运行和卸载时使用的桥接模块专用目录 |
 | `WORKBUDDY_DEVICE_TOKEN_FILE` | 未设置 | 运行时优先于所有 SDK 设置。Linux `arm64` 或容器环境下读取外部同步的 token 文件（支持纯文本 `v3:...` 或 `{"token":"v3:..."}` JSON） |

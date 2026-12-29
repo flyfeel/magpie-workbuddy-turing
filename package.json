@@ -12,6 +12,7 @@
     "opencode.mjs",
     "opencode2.mjs",
     "turing-token.mjs",
+    "linux-platform.mjs",
     "windows-client.mjs",
     "turing-worker.cjs",
     "shim/cfpump.c",
@@ -40,7 +41,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test test/turing-unit.test.mjs test/served-guard.test.mjs test/windows.test.mjs",
+    "test": "node --test test/turing-unit.test.mjs test/linux-platform.test.mjs test/served-guard.test.mjs test/windows.test.mjs",
     "test:live": "node test/test-turing.mjs",
     "setup-shim": "node scripts/setup-shim.mjs",
     "uninstall-shim": "node scripts/uninstall-shim.mjs",

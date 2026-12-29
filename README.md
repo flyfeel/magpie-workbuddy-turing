@@ -181,6 +181,7 @@ Install wscffaa/magpie-workbuddy-turing into Magpie on this machine (macOS or Li
 | Variable | Default | Purpose |
 |---|---|---|
 | `MAGPIE_WORKBUDDY_DEVICE_TOKEN` | enabled | Set `0` / `false` / `off` to disable `X-Device-Token` attachment temporarily |
+| `WORKBUDDY_CLIENT_PLATFORM` | unset | Experimental opt-in: set `linux` on headless Linux / Docker (CN only) to impersonate official Linux `WorkBuddy/5.11.8` (`CLI/2.176.0`, `X-Client-Platform: linux`, `X-Device-Token-Error`) without Wine or Turing SDK (`workbuddy-ai` untouched) |
 | `WORKBUDDY_APP_PATH` | `/Applications/WorkBuddy.app` on macOS, auto-detected on Windows | WorkBuddy CN installation root, e.g. `%LOCALAPPDATA%\Programs\WorkBuddy` |
 | `WORKBUDDY_TURING_SHIM_DIR` | `~/.local/share/magpie-workbuddy-turing-shim` on macOS / Linux, `%LOCALAPPDATA%\magpie-workbuddy-turing-shim` on Windows | Dedicated shim directory for setup, runtime and removal |
 | `WORKBUDDY_DEVICE_TOKEN_FILE` | unset | Takes precedence over all SDK settings at runtime. External token file path for Linux `arm64` or containers (accepts bare `v3:...` or `{"token":"v3:..."}` JSON) |

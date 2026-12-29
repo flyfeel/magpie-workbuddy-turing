@@ -2,6 +2,27 @@ import assert from "node:assert/strict"
 import { getTuringToken, attachTuringToken, getTuringStatus } from "../turing-token.mjs"
 
 const status0 = getTuringStatus()
+if (status0.mode === "linux-client-platform") {
+  const cnHeaders = new Headers({ "X-Machine-ID": "old-mid", "X-Session-ID": "old-sid", "X-Conversation-ID": "conv-selftest", "X-Conversation-Request-ID": "req-selftest" })
+  assert.equal(await attachTuringToken({ ai: false }, cnHeaders, { source: "oauth" }, { kind: "chat" }), true)
+  assert.equal(cnHeaders.get("X-Client-Platform"), "linux")
+  assert.equal(cnHeaders.get("X-Client-Version"), "5.11.8")
+  assert.equal(cnHeaders.has("X-Device-Token"), false)
+  assert.ok(cnHeaders.get("X-Device-Token-Error")?.startsWith("Turing SDK is only supported"))
+
+  const intlHeaders = new Headers({ "X-Machine-ID": "keep-mid" })
+  assert.equal(await attachTuringToken({ ai: true }, intlHeaders, { source: "oauth" }, { kind: "chat" }), false)
+  assert.equal(intlHeaders.has("X-Client-Platform"), false)
+  assert.equal(intlHeaders.get("X-Machine-ID"), "keep-mid")
+
+  console.log(JSON.stringify({
+    ok: true,
+    platform: process.platform,
+    mode: status0.mode,
+    wineRequired: false,
+  }))
+  process.exit(0)
+}
 assert.ok(status0.sdkDir, "Local SDK not found. Run npm run setup-shim first.")
 
 const t0 = Date.now()

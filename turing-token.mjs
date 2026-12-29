@@ -4,6 +4,7 @@ import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { windowsRuntime, windowsWorkerEnv } from "./windows-client.mjs"
+import { applyLinuxPlatformHeaders, isLinuxClientPlatform } from "./linux-platform.mjs"
 import winSdk from "./shim/sdk.cjs"
 
 const WORKER_PATH = fileURLToPath(new URL("./turing-worker.cjs", import.meta.url))
@@ -386,7 +387,7 @@ async function spawnWorker() {
 }
 
 export async function getTuringToken() {
-  if (disabled()) return ""
+  if (disabled() || isLinuxClientPlatform({ ai: false })) return ""
   const now = Date.now()
   if (cache && now - cache.fetchedAt < REFRESH_INTERVAL_MS) return cache.token
   if (now < nextRetryAt) {
@@ -401,8 +402,13 @@ export async function getTuringToken() {
 }
 
 // Attaches X-Device-Token for CN WorkBuddy ONLY; never touches workbuddy-ai or API-key sessions.
-export async function attachTuringToken(site, headers, account) {
+// When experimental WORKBUDDY_CLIENT_PLATFORM=linux is set, applies the official Linux 5.11.8
+// client-identity headers directly without invoking Wine or Turing SDK.
+export async function attachTuringToken(site, headers, account, opts) {
   if (!site || site.ai || account?.source === "key") return false
+  if (isLinuxClientPlatform(site, account)) {
+    return applyLinuxPlatformHeaders(site, headers, account, opts)
+  }
   const tok = await getTuringToken()
   if (!tok) return false
   if (headers instanceof Headers) {
@@ -421,6 +427,18 @@ export async function attachTuringToken(site, headers, account) {
 }
 
 export function getTuringStatus() {
+  if (isLinuxClientPlatform({ ai: false })) {
+    return {
+      disabled: false,
+      mode: "linux-client-platform",
+      sdkDir: null,
+      cached: false,
+      length: 0,
+      ageMs: null,
+      lastMs: null,
+      lastError: null,
+    }
+  }
   const rt = resolveRuntime()
   return {
     disabled: disabled(),
